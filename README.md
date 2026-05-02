@@ -2,6 +2,12 @@
 
 A free, no-auth, serverless API for dad jokes. Single Lambda behind API Gateway, deployable in one command via AWS SAM. ~133 curated jokes bundled in the deploy artifact, stable content-hash IDs, gateway-level rate limiting, no database.
 
+
+## Where is it hosted?
+
+Feel free to access and play with a publicly hosted version at <https://dadjokes.bamboozledaardvark.com/> or fork this repo to create your own. 
+
+
 ## Endpoints
 
 | Method | Path                  | Description                                                                                |
