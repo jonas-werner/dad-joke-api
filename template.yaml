@@ -1,0 +1,184 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Dad Joke API - a tiny serverless API serving dad jokes from a bundled
+  JSON file. Single Lambda behind an API Gateway HTTP API, throttled at
+  the stage level. No DB, no S3, no custom domain (yet).
+
+Parameters:
+  StageName:
+    Type: String
+    Default: "$default"
+    Description: >-
+      API Gateway HTTP API stage name. Use the special value "$default" for
+      the auto-deploy default stage (URL has no /stage path prefix). Any
+      other value yields a named stage and the URL becomes /<stage>/...
+    AllowedPattern: "^\\$default$|^[A-Za-z0-9_-]{1,128}$"
+  ThrottleBurstLimit:
+    Type: Number
+    Default: 50
+    Description: Maximum concurrent burst requests across the entire API.
+  ThrottleRateLimit:
+    Type: Number
+    Default: 20
+    Description: Sustained request rate limit (req/sec) across the entire API.
+  LogRetentionDays:
+    Type: Number
+    Default: 7
+    Description: How long to keep CloudWatch logs.
+  LogLevel:
+    Type: String
+    Default: INFO
+    AllowedValues: [DEBUG, INFO, WARNING, ERROR]
+    Description: Log level for the Lambda handler.
+  DomainName:
+    Type: String
+    Default: ""
+    Description: >-
+      Optional fully-qualified hostname for the API (e.g.
+      dadjokes.example.com). Leave empty to skip the custom domain
+      entirely and just expose the default execute-api URL.
+  HostedZoneId:
+    Type: String
+    Default: ""
+    Description: >-
+      Route 53 hosted zone ID for DomainName's parent zone. Required when
+      DomainName is set; ACM uses it for automatic DNS validation and
+      we add an A-ALIAS record in this zone pointing at the API.
+
+Conditions:
+  IsDefaultStage: !Equals [!Ref StageName, "$default"]
+  HasCustomDomain: !And
+    - !Not [!Equals [!Ref DomainName, ""]]
+    - !Not [!Equals [!Ref HostedZoneId, ""]]
+
+Globals:
+  Function:
+    Runtime: python3.11
+    Architectures:
+      - arm64
+    MemorySize: 256
+    Timeout: 5
+    Tracing: Active
+    Tags:
+      Project: dad-joke-api
+
+Resources:
+  DadJokeApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref StageName
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: !Ref ThrottleBurstLimit
+        ThrottlingRateLimit: !Ref ThrottleRateLimit
+      AccessLogSettings:
+        DestinationArn: !GetAtt DadJokeApiAccessLogs.Arn
+        Format: >-
+          {"requestId":"$context.requestId","ip":"$context.identity.sourceIp",
+          "method":"$context.httpMethod","path":"$context.path",
+          "status":"$context.status","responseLength":"$context.responseLength",
+          "responseLatency":"$context.responseLatency","userAgent":"$context.identity.userAgent"}
+      CorsConfiguration:
+        AllowMethods: [GET, OPTIONS]
+        AllowOrigins: ["*"]
+        MaxAge: 3600
+      Tags:
+        Project: dad-joke-api
+
+  DadJokeApiAccessLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/apigateway/${AWS::StackName}-access"
+      RetentionInDays: !Ref LogRetentionDays
+
+  DadJokeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-handler"
+      CodeUri: src/
+      Handler: app.lambda_handler
+      Description: HTTP handler for the dad joke API.
+      Environment:
+        Variables:
+          LOG_LEVEL: !Ref LogLevel
+      Events:
+        AnyRequest:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DadJokeApi
+            Path: /{proxy+}
+            Method: ANY
+            PayloadFormatVersion: "2.0"
+        RootRequest:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref DadJokeApi
+            Path: /
+            Method: ANY
+            PayloadFormatVersion: "2.0"
+
+  DadJokeFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-handler"
+      RetentionInDays: !Ref LogRetentionDays
+
+  # --- Custom domain (optional, gated on HasCustomDomain) ----------------
+
+  ApiCertificate:
+    Type: AWS::CertificateManager::Certificate
+    Condition: HasCustomDomain
+    Properties:
+      DomainName: !Ref DomainName
+      ValidationMethod: DNS
+      DomainValidationOptions:
+        - DomainName: !Ref DomainName
+          HostedZoneId: !Ref HostedZoneId
+
+  ApiDomainName:
+    Type: AWS::ApiGatewayV2::DomainName
+    Condition: HasCustomDomain
+    Properties:
+      DomainName: !Ref DomainName
+      DomainNameConfigurations:
+        - CertificateArn: !Ref ApiCertificate
+          EndpointType: REGIONAL
+          SecurityPolicy: TLS_1_2
+
+  ApiMapping:
+    Type: AWS::ApiGatewayV2::ApiMapping
+    Condition: HasCustomDomain
+    Properties:
+      ApiId: !Ref DadJokeApi
+      DomainName: !Ref ApiDomainName
+      Stage: !Ref StageName
+
+  ApiAliasRecord:
+    Type: AWS::Route53::RecordSet
+    Condition: HasCustomDomain
+    Properties:
+      HostedZoneId: !Ref HostedZoneId
+      Name: !Ref DomainName
+      Type: A
+      AliasTarget:
+        DNSName: !GetAtt ApiDomainName.RegionalDomainName
+        HostedZoneId: !GetAtt ApiDomainName.RegionalHostedZoneId
+        EvaluateTargetHealth: false
+
+Outputs:
+  ApiUrl:
+    Description: Public HTTPS URL of the API (stage-aware).
+    Value: !If
+      - IsDefaultStage
+      - !Sub "https://${DadJokeApi}.execute-api.${AWS::Region}.amazonaws.com"
+      - !Sub "https://${DadJokeApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}"
+  ApiId:
+    Description: HTTP API ID (useful when wiring a custom domain later).
+    Value: !Ref DadJokeApi
+  FunctionName:
+    Description: Lambda function name.
+    Value: !Ref DadJokeFunction
+  CustomDomainUrl:
+    Condition: HasCustomDomain
+    Description: Public HTTPS URL via the custom domain.
+    Value: !Sub "https://${DomainName}"
