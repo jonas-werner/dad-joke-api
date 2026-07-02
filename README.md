@@ -1,6 +1,6 @@
 # Dad Joke API
 
-A free, no-auth, serverless API for dad jokes. Single Lambda behind API Gateway, deployable in one command via AWS SAM. ~133 curated jokes bundled in the deploy artifact, stable content-hash IDs, gateway-level rate limiting, no database.
+A free, no-auth, serverless API for dad jokes. Single Lambda behind API Gateway, deployable in one command via AWS SAM. 1,100+ curated jokes bundled in the deploy artifact, stable content-hash IDs, gateway-level rate limiting, no database.
 
 
 ## Where is it hosted?
@@ -33,6 +33,8 @@ dad-joke-api/
     requirements.txt    empty -- handler is stdlib-only
   scripts/
     seed_jokes.py       regenerates src/jokes.json from a curated master list
+    curated_extra_jokes.json
+                        source-attributed curated joke additions
     build_jokes.py      parses cached source threads into raw candidate JSON
     sources.json        attribution metadata
   tests/
@@ -116,14 +118,13 @@ The throttle defaults cap absolute worst-case spend even if someone hammers the 
 
 If you want to expand the curated list:
 
-1. Pull the body of a public r/dadjokes thread into `scripts/cache/<id>.txt` (Reddit's public endpoints now require OAuth, so this is manual).
-2. Run `python scripts/build_jokes.py scripts/cache/<id>.txt --out scripts/cache/<id>.candidates.json` to extract candidate jokes with content-hash IDs.
-3. Hand-pick winners, lightly rephrase them for distinctness, and add them to the `CURATED_JOKES` list in `scripts/seed_jokes.py`.
+1. Pull the body of a public r/dadjokes thread into `scripts/cache/<id>.txt` (Reddit's public endpoints now require OAuth, so this is manual), or collect candidates from a public API / permissively licensed joke dataset.
+2. Run `python scripts/build_jokes.py scripts/cache/<id>.txt --out scripts/cache/<id>.candidates.json` to extract Reddit-thread candidates with content-hash IDs.
+3. Hand-pick winners, lightly normalize them for distinctness, and add short one-off entries to `CURATED_JOKES` in `scripts/seed_jokes.py` or larger source-attributed batches to `scripts/curated_extra_jokes.json`.
 4. Re-run `make seed` and `make test`.
 
 ## Attribution
 
-These jokes were found on the interwebs -- specifically, public threads on r/dadjokes -- and lightly rephrased here for distinctness. **I do not claim authorship** of the underlying gags. Most are widely-circulated dad jokes shared by the community over the years. The rephrasings exist purely so we're not republishing verbatim copies of other people's posts.
+These jokes were found on the interwebs -- specifically, public dad-joke APIs, permissively licensed joke datasets, and public threads on r/dadjokes -- then curated and lightly normalized for distinctness. **I do not claim authorship** of the underlying gags. Most are widely-circulated dad jokes shared by the community over the years.
 
 If you authored one and want it removed or credited differently, please open an issue.
-

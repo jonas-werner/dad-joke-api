@@ -1,12 +1,13 @@
 """
-Build src/jokes.json from a hand-curated master list.
+Build src/jokes.json from hand-curated joke lists.
 
-Each joke in CURATED_JOKES below was sourced from public r/dadjokes threads
-(see scripts/sources.json) and then lightly rephrased for distinctness.
-Duplicates within and across the source threads were removed. We do NOT
-claim authorship of the underlying gags -- many are widely-circulated dad
-jokes shared by the community over the years. The API landing page and the
-README credit the source threads explicitly.
+The seed data combines the original CURATED_JOKES list below with the larger
+source-attributed batch in scripts/curated_extra_jokes.json. The jokes were
+sourced from public dad-joke APIs, permissively licensed joke datasets, and
+public r/dadjokes threads (see scripts/sources.json), then deduped and lightly
+normalized. We do NOT claim authorship of the underlying gags -- many are
+widely-circulated dad jokes shared by the community over the years. The API
+landing page and the README credit the source collections explicitly.
 
 Run:
     .venv/bin/python scripts/seed_jokes.py
@@ -26,6 +27,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 OUT_PATH = REPO_ROOT / "src" / "jokes.json"
 SOURCES_PATH = REPO_ROOT / "scripts" / "sources.json"
+EXTRA_JOKES_PATH = REPO_ROOT / "scripts" / "curated_extra_jokes.json"
 
 
 def normalize_for_hash(joke: str) -> str:
@@ -37,6 +39,21 @@ def normalize_for_hash(joke: str) -> str:
 
 def joke_id(joke: str) -> str:
     return hashlib.sha256(normalize_for_hash(joke).encode("utf-8")).hexdigest()[:8]
+
+
+def load_extra_jokes() -> list[str]:
+    """Load source-attributed extra jokes while keeping this generator simple."""
+    data = json.loads(EXTRA_JOKES_PATH.read_text(encoding="utf-8"))
+    jokes: list[str] = []
+    for item in data:
+        if isinstance(item, str):
+            jokes.append(item)
+            continue
+        if isinstance(item, dict) and isinstance(item.get("joke"), str):
+            jokes.append(item["joke"])
+            continue
+        raise TypeError(f"unsupported joke entry in {EXTRA_JOKES_PATH}: {item!r}")
+    return jokes
 
 
 # --- The curated, rephrased master list ----------------------------------
@@ -202,7 +219,7 @@ def main() -> int:
     # Dedupe by ID in case a curated entry collides.
     by_id: dict[str, dict] = {}
     duplicates: list[str] = []
-    for joke in CURATED_JOKES:
+    for joke in CURATED_JOKES + load_extra_jokes():
         text = re.sub(r"\s+", " ", joke).strip()
         jid = joke_id(text)
         if jid in by_id:
@@ -230,12 +247,13 @@ def main() -> int:
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "attribution": {
             "notice": (
-                "These jokes were collected from public threads on r/dadjokes "
-                "and lightly rephrased for distinctness. I do not claim "
-                "authorship of the underlying gags \u2014 most are widely-"
-                "circulated dad jokes shared by the community over the years. "
-                "If you authored one of these and would like it removed or "
-                "credited differently, please open an issue."
+                "These jokes were collected from public dad-joke APIs, "
+                "permissively licensed joke datasets, and public r/dadjokes "
+                "threads, then curated and normalized for distinctness. I do "
+                "not claim authorship of the underlying gags \u2014 most are "
+                "widely-circulated dad jokes shared by the community over the "
+                "years. If you authored one of these and would like it removed "
+                "or credited differently, please open an issue."
             ),
         },
         "count": len(items),
