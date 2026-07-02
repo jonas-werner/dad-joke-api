@@ -111,7 +111,7 @@ class TestList:
     def test_pagination_walks_full_set(self) -> None:
         seen: list[str] = []
         cursor: str | None = None
-        for _ in range(20):  # safety bound
+        for _ in range((len(app.JOKES) // 30) + 2):  # safety bound
             qs = {"limit": "30"}
             if cursor:
                 qs["cursor"] = cursor

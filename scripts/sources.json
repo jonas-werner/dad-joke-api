@@ -14,5 +14,33 @@
   {
     "url": "https://old.reddit.com/r/dadjokes/comments/xsblt7/i_ordered_a_chicken_and_an_egg_from_amazon/",
     "label": "r/dadjokes - chicken and an egg from amazon"
+  },
+  {
+    "url": "https://icanhazdadjoke.com/api",
+    "label": "icanhazdadjoke API"
+  },
+  {
+    "url": "https://github.com/eklavyadev/karljoke",
+    "label": "karljoke source jokes (MIT)"
+  },
+  {
+    "url": "https://github.com/coreyhaines/dadjokes",
+    "label": "coreyhaines dadjokes / fatherhood.gov mirror (MIT)"
+  },
+  {
+    "url": "https://github.com/AtharvaKDev/Peter-API",
+    "label": "Peter-API jokes data (MIT)"
+  },
+  {
+    "url": "https://github.com/15Dkatz/official_joke_api",
+    "label": "official_joke_api jokes data (MIT)"
+  },
+  {
+    "url": "https://www.npmjs.com/package/daddy-jokes",
+    "label": "daddy-jokes npm package (ISC)"
+  },
+  {
+    "url": "https://www.npmjs.com/package/@mikemcbride/dad-jokes",
+    "label": "@mikemcbride/dad-jokes npm package (MIT)"
   }
 ]

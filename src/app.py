@@ -554,7 +554,7 @@ curl 'https://dadjokes.bamboozledaardvark.com/api/jokes?limit=10&amp;cursor=a3f9
     <p>The API is throttled at the gateway level (default: 20 requests/second sustained, 50 burst). Be kind. Cache responses where you can &mdash; per-joke endpoints return long <code>Cache-Control</code> headers because their IDs are immutable content hashes.</p>
 
     <h2>Attribution &amp; ownership</h2>
-    <p>These jokes were found on the interwebs &mdash; specifically, public threads on r/dadjokes &mdash; and lightly rephrased for distinctness. <strong>I do not claim authorship</strong> of the underlying gags. Most are widely-circulated dad jokes shared by the community over the years; the rephrasings here exist purely so we're not republishing verbatim copies of other people's posts.</p>
+    <p>These jokes were found on the interwebs &mdash; specifically, public dad-joke APIs, permissively licensed joke datasets, and public threads on r/dadjokes &mdash; then curated and lightly normalized for distinctness. <strong>I do not claim authorship</strong> of the underlying gags. Most are widely-circulated dad jokes shared by the community over the years.</p>
     <p>If you authored one of these and would like it removed or credited differently, please open an issue on the <a href='https://github.com/jonas-werner/dad-joke-api'>GitHub repo</a>.</p>
 
     <footer>
